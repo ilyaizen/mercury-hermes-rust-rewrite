@@ -465,7 +465,7 @@ async fn model(
         }}]}),Some("tool_calls"))
     } else if last["content"] == "run verification fixture" {
         event(json!({"tool_calls":[{"index":0,"id":"verification_fixture","function":{
-            "name":"terminal","arguments":json!({"command":"python3 -m unittest discover -q"}).to_string()
+            "name":"terminal","arguments":json!({"command":VERIFICATION_COMMAND}).to_string()
         }}]}),Some("tool_calls"))
     } else if last["content"] == "run pipe fixture" {
         assert!(request["tools"].as_array().unwrap().iter().any(|s|s["function"]["name"]=="terminal"));
@@ -497,6 +497,12 @@ async fn model(
     )
         .into_response()
 }
+
+const VERIFICATION_COMMAND: &str = if cfg!(windows) {
+    "python -m unittest discover -q"
+} else {
+    "python3 -m unittest discover -q"
+};
 
 const PROJECT_FACT: &str = "The workspace project is Amethyst Lantern 741.";
 const REQUEST_QUERY: &str = "Look up the project name in memory.";
@@ -2327,7 +2333,7 @@ async fn verification_status_reads_the_live_transcript_after_a_real_terminal_run
     assert_eq!(status["evidence"]["status"], "passed");
     assert_eq!(status["evidence"]["kind"], "test");
     assert_eq!(status["evidence"]["exit_code"], 0);
-    assert_eq!(status["evidence"]["command"], "python3 -m unittest discover -q");
+    assert_eq!(status["evidence"]["command"], VERIFICATION_COMMAND);
     assert_eq!(status["changed_paths"], Value::Null);
     gateway.shutdown().await.unwrap();
 }
