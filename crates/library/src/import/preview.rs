@@ -733,7 +733,10 @@ fn env_keys(path: &Path) -> Result<BTreeSet<String>> {
             let Some((key, value)) = line.split_once('=') else {
                 continue;
             };
-            let key = key.strip_prefix("export ").unwrap_or(key).trim();
+            let key = key.strip_prefix("export")
+                .and_then(|rest| rest.strip_prefix(char::is_whitespace))
+                .unwrap_or(key)
+                .trim();
             if !key.is_empty() && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
                 keys.insert(key.to_owned());
             }

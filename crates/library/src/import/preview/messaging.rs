@@ -84,8 +84,9 @@ pub(super) fn items(root: &Path, config: &Yaml) -> Result<Vec<PreviewItem>> {
         .map(|bytes| serde_json::from_slice::<Yaml>(&bytes))
         .transpose()
     {
-        Ok(value) => value.unwrap_or_default(),
-        Err(_) => {
+        Ok(None) => Yaml::Null,
+        Ok(Some(value)) if value.is_mapping() && value.get("platforms").is_none_or(Yaml::is_mapping) => value,
+        Ok(Some(_)) | Err(_) => {
             items.push(PreviewItem {
                 folders: vec![], workspace: None, kind: PreviewKind::Other,
                 origin: "upstream:file:gateway.json".into(), label: "gateway.json".into(),

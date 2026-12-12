@@ -295,6 +295,10 @@ mod tests {
                 state.load(dir.path());
                 state.update(Action::Select(id.into()));
                 let platform = state.platform().unwrap();
+                assert_eq!(rail_rows(&state, id, crate::ui::palette(false)).len(), 1);
+                let texts = crate::interaction_tests::element_texts(detail(&state, false).map(crate::Message::Messaging));
+                assert!(texts.iter().any(|text| text == label));
+                assert!(!texts.iter().any(|text| matches!(text.as_str(), "Save changes" | "Enable" | "Disable")));
                 assert!(platform.fields.is_empty());
                 assert_eq!(status_label(&state, platform), label);
                 assert!(!state.enabled(platform));

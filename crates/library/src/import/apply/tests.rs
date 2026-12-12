@@ -24,7 +24,7 @@ fn messaging_import_retains_binding_references_without_activating_or_copying_val
 gateway:
   platforms:
     feishu: {enabled: true, extra: {domain: private, home_channel: private}}
-  weixin: {enabled: false, token: private, allowed_users: [private], dm_policy: pairing}
+  weixin: {enabled: false, token: private, allowed_users: [private], dm_policy: pairing, group_policy: private}
   wecom_callback: {enabled: true}
 platforms:
   qqbot: {app_id: private, group_allowed_users: [private]}
@@ -65,7 +65,7 @@ plugins:
         (
             "weixin",
             &[
-                "gateway.weixin (disabled, allowed_users count=1, dm_policy=pairing)",
+                "gateway.weixin (disabled, allowed_users count=1, dm_policy=pairing, group_policy)",
                 "plugins.disabled",
             ],
         ),
@@ -119,6 +119,27 @@ plugins:
     }
     fs::write(root.join("gateway.json"), "{}").unwrap();
     assert!(library.import_upstream_profile(root, &preview).is_err());
+}
+
+#[test]
+fn messaging_review_reports_invalid_gateway_shapes_and_ignores_unrelated_plugins() {
+    let source = tempfile::tempdir().unwrap();
+    let root = source.path();
+    fs::write(root.join("config.yaml"), "plugins: {enabled: [unrelated]}").unwrap();
+    fs::write(root.join(".env"), "export\tQQ_APP_ID=private\nexported=other").unwrap();
+    let (_dir, target) = library();
+    for (gateway, invalid) in [("[]", true), (r#"{"platforms":[]}"#, true), ("{}", false)] {
+        fs::write(root.join("gateway.json"), gateway).unwrap();
+        let preview = preview_upstream_profile(root).unwrap();
+        let report = target.import_upstream_profile(root, &preview).unwrap();
+        let rows = report.pending;
+        assert_eq!(rows.iter().any(|i| i.label == "gateway.json"), invalid);
+        assert!(rows.iter().any(|i| i.label == "QQ_APP_ID"));
+        assert!(rows.iter().any(|i| i.label == "exported"));
+        assert!(!rows.iter().any(|i| i.reason.contains("plugins.enabled")));
+        let bindings: Vec<_> = rows.iter().filter_map(|i| i.origin.strip_prefix("upstream:platform:")).collect();
+        assert_eq!(bindings, ["qqbot"]);
+    }
 }
 
 #[test]
@@ -213,6 +234,14 @@ fn messaging_review_uses_only_this_profiles_catalog_and_verified_installation() 
     }
     let (_other, other) = library();
     assert!(reason(&other).contains("Package not installed"));
+    let mut previous = plugin.clone();
+    previous.sha = "1".repeat(40);
+    previous.provenance.as_mut().unwrap().source.commit = previous.sha.clone();
+    assert_eq!(mercury_engine::plugins::provenance_status(root, &previous).state,
+        mercury_engine::plugins::ProvenanceState::Trusted);
+    fs::write(&index, serde_json::to_vec(&[previous]).unwrap()).unwrap();
+    assert!(reason(&target).contains("Check the catalog pin"));
+    fs::write(&index, serde_json::to_vec(&[plugin]).unwrap()).unwrap();
     fs::write(checkout.join("changed"), "drift").unwrap();
     assert!(reason(&target).contains("Check the catalog pin"));
     updates::save_status(
