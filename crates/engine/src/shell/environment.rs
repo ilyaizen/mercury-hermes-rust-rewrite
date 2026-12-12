@@ -406,6 +406,8 @@ mod tests {
             "launch_flag",
             "CUSTOM_SETTING",
             "openai_api_key",
+            "MERCURY_DATA_DIR",
+            "_MERCURY_PROFILE",
             "HERMES_RUST_GATEWAY_TOKEN",
             "terminal_env",
             "MCP_EXAMPLE_ENDPOINT",
