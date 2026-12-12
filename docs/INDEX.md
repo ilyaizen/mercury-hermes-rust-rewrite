@@ -11,6 +11,8 @@
 
 - [Use Warlock](warlock.md) to index a project, trace a refactor, and review architecture policy.
 
+- [Read the bundled plugin catalog](plugin-catalog.md) to see which plugins an offline profile offers and how the snapshot is reconciled.
+
 ## Roadmap and evidence
 
 Start with [the workflow tracker](https://github.com/itsflownium/mercury-hermes-rust-rewrite/issues/326) for dependencies and acceptance tests. The [first milestone](https://github.com/itsflownium/mercury-hermes-rust-rewrite/milestone/1) covers profile migration and restart. Review [the backend plan](../BACKEND_PARITY_PLAN.md) for implementation order and [the verification map](verification.md) for tests already in the tree.
